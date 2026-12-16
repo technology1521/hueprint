@@ -1,6 +1,6 @@
 # Hueprint
 
-**[Try Hueprint](https://technology1521.github.io/hueprint/)** · [Download the offline HTML](https://github.com/technology1521/hueprint/releases/latest/download/hueprint.html) · [简体中文](README.zh-CN.md) · [MIT](LICENSE)
+**[Try Hueprint](https://technology1521.github.io/hueprint/?lang=en)** · [Download the offline HTML](https://github.com/technology1521/hueprint/releases/latest/download/hueprint.html) · [简体中文](README.zh-CN.md) · [MIT](LICENSE)
 
 **Share an editable five-color palette without sending your photo.** Pick a rust red from a roof, lock it, and try another photo for the greens and blues. Send a palette link, print a color card or copy the CSS. Your photos stay in your browser.
 

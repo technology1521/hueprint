@@ -4,7 +4,8 @@
 
   const $ = id => document.getElementById(id)
   const all = query => document.querySelectorAll(query)
-  let language = /^zh/i.test(navigator.language) ? 1 : 0
+  const requestedLanguage = new URLSearchParams(location.search).get('lang')
+  let language = ['en','zh'].includes(requestedLanguage) ? Number(requestedLanguage === 'zh') : Number(/^zh/i.test(navigator.language))
   const words = {
     local: ['Photos stay on this device', '照片只在本机处理'],
     lang: ['中文', 'English'],

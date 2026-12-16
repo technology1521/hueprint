@@ -1,6 +1,6 @@
 # Hueprint 照片配色工作台
 
-**[在线体验](https://technology1521.github.io/hueprint/)** · [下载离线单文件](https://github.com/technology1521/hueprint/releases/latest/download/hueprint.html) · [English](README.md) · [MIT 许可证](LICENSE)
+**[在线体验](https://technology1521.github.io/hueprint/?lang=zh)** · [下载离线单文件](https://github.com/technology1521/hueprint/releases/latest/download/hueprint.html) · [English](README.md) · [MIT 许可证](LICENSE)
 
 **把可编辑的五色搭配发给朋友，原照片留在本机。** 喜欢屋顶的砖红色？点一下锁定它，换一张照片，试试搭配不同的蓝绿。配好后可以复制色板链接，导出独立色卡，或直接复制 CSS。
 
