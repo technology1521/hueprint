@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ed">
+  <meta name="description" content="Turn a photo into a print-ready color palette and CSS swatches. Pick, lock and export colors offline.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Hueprint — Photo palette studio</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="colors.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="poster.js"></script>
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <h1><img src="mark.svg" alt="" width="34" height="34">Hueprint</h1>
+      <div class="local"><i data-icon="lock"></i><span data-label="local"></span></div>
+      <button id="lang" class="quiet"><i data-icon="language"></i><span data-label="lang"></span></button>
+      <button id="load"><i data-icon="photo"></i><span data-label="load"></span></button>
+      <input id="file" type="file" accept=".jpg,.jpeg,.png,.avif,.bmp,.webp,image/jpeg,image/png,image/webp,image/avif,image/bmp" hidden>
+      <button id="save" class="primary"><i data-icon="save"></i><span data-label="save"></span></button>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to draw your palette. 请启用 JavaScript。</noscript>
+  <main>
+    <section id="proof">
+      <div class="proof-tools">
+        <span class="dimensions" id="dimensions"></span>
+        <button id="fit" class="quiet"><i data-icon="fit"></i><span data-label="fit"></span></button>
+        <button id="expand" class="quiet icon" data-tip="expand"><i data-icon="expand"></i></button>
+      </div>
+      <div class="artboard">
+        <canvas id="poster" width="1200" height="1464" tabindex="0" data-tip="picker"></canvas>
+        <div id="sampleInfo" hidden><span id="pixel"></span><b id="picked"></b></div>
+      </div>
+      <div class="under">
+        <button id="pick" class="quiet"><i data-icon="dropper"></i><span id="pickHint"></span></button>
+      </div>
+      <div id="drop" hidden><i data-icon="photo"></i><span data-label="drop"></span></div>
+    </section>
+    <aside>
+      <section class="source">
+        <div class="title">
+          <h2 data-label="source"></h2>
+          <span id="sourceName"></span>
+        </div>
+        <div id="examples">
+          <button data-scene="coast" class="example"><canvas width="216" height="126"></canvas><span data-label="coast"></span></button>
+          <button data-scene="glacier" class="example"><canvas width="216" height="126"></canvas><span data-label="glacier"></span></button>
+          <button data-scene="bloom" class="example"><canvas width="216" height="126"></canvas><span data-label="bloom"></span></button>
+        </div>
+      </section>
+
+      <section class="tools">
+        <div class="title">
+          <h2 data-label="palette"></h2>
+          <div class="count">
+            <button id="less" class="icon quiet" data-tip="less"><i data-icon="minus"></i></button>
+            <b id="count"></b>
+            <button id="more" class="icon quiet" data-tip="more"><i data-icon="plus"></i></button>
+          </div>
+          <select id="mode" data-tip="mode">
+            <option value="balanced" data-label="balanced"></option>
+            <option value="vivid" data-label="vivid"></option>
+            <option value="dominant" data-label="dominant"></option>
+          </select>
+        </div>
+        <div id="swatches"></div>
+        <div class="color-edit">
+          <label class="custom" data-tip="choose">
+            <input type="color" id="color" data-tip="choose">
+          </label>
+          <input type="text" maxlength="7" id="hex" spellcheck="false" autocomplete="off" data-tip="hex">
+          <button id="copy" class="icon quiet" data-tip="copy"><i data-icon="copy"></i></button>
+          <span class="space"></span>
+          <button id="lock" class="icon quiet" data-tip="lock"></button>
+          <button id="left" class="icon quiet" data-tip="left"><i data-icon="left"></i></button>
+          <button id="right" class="icon quiet" data-tip="right"><i data-icon="right"></i></button>
+        </div>
+        <div class="secondary">
+          <span id="rgb"></span>
+          <button id="reset" class="quiet"><i data-icon="reset"></i><span data-label="reset"></span></button>
+        </div>
+      </section>
+
+      <section class="design">
+        <div class="title">
+          <h2 data-label="design"></h2>
+          <div class="space"></div>
+          <button data-theme="light" class="icon quiet" data-tip="light"><i data-icon="light"></i></button>
+          <button data-theme="dark" class="icon quiet" data-tip="dark"><i data-icon="dark"></i></button>
+        </div>
+        <div class="fields">
+          <label><span data-label="title"></span><input id="title" maxlength="55" type="text" autocomplete="off"></label>
+          <label><span data-label="subtitle"></span><input id="subtitle" maxlength="70" type="text" autocomplete="off"></label>
+        </div>
+        <div class="row">
+          <div class="formats">
+            <button data-format="print" data-label="print"></button>
+            <button data-format="square">1:1</button>
+            <button data-format="story">9:16</button>
+          </div>
+          <label class="check"><input id="codes" type="checkbox" checked><span data-label="codes"></span></label>
+        </div>
+        <label id="panLabel" hidden><span data-label="pan"></span><input type="range" id="pan" min="0" max="100" value="50"></label>
+      </section>
+      <section class="exports">
+        <button id="css"><i data-icon="code"></i><span data-label="css"></span></button>
+        <button id="copyAll"><i data-icon="copy"></i><span data-label="copyAll"></span></button>
+      </section>
+      <p id="tip" data-label="tip"></p>
+    </aside>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="manual">
+    <p data-label="manual"></p>
+    <textarea id="fallback" readonly></textarea>
+    <button class="primary" id="done" data-label="done"></button>
+  </dialog>
+</body>
+</html>
