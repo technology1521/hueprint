@@ -68,3 +68,5 @@ node --test tests/colors.test.cjs
 已安装 Playwright 和 Chromium 时，可运行 `node tests/browser.cjs` 做断网浏览器验收。命令后可传入独立 HTML 的文件路径，环境变量 `HUE_BROWSER=chrome` 可指定使用已有 Chrome。测试覆盖已知色值图片的导入、取色、锁定、重排、三种 PNG 尺寸、分享链接还原、导出色卡的像素、CSS 文件内容、中英布局和手动复制。
 
 代码和三幅原创插画均采用 [MIT 许可证](LICENSE)。
+
+[反馈问题](https://github.com/technology1521/hueprint/issues/new)时，请用内置示例说明操作步骤、预期结果和实际结果。请勿上传私人照片。

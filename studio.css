@@ -152,7 +152,8 @@ input[type=checkbox] { width: 16px; min-height: 16px; accent-color: var(--deep);
 #share:hover:enabled { background: #d6e7d5; }
 .exports { gap: 10px; padding-bottom: 11px; }
 .exports button { flex: 1; font-size: 13px; min-height: 40px; }
-#tip { color: var(--soft); font-size: 12px; margin-bottom: 20px; line-height: 1.6; }
+.source-repo { display: inline-flex; align-items: center; min-height: 32px; align-self: flex-start; margin-bottom: 14px; font-size: 13px; color: var(--deep); white-space: nowrap; }
+#tip { color: var(--soft); font-size: 12px; margin-bottom: 4px; line-height: 1.6; }
 #toast { position: fixed; bottom: 24px; z-index: 7; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; background: var(--ink); color: white; border-radius: 9px; padding: 12px 18px; font-size: 14px; box-shadow: 0 6px 24px #1b35252a; }
 dialog { border: 1px solid var(--edge); border-radius: 14px; padding: 22px; background: var(--paper); width: min(480px, 96vw); color: var(--ink); }
 dialog::backdrop { background: #16251ee0; }

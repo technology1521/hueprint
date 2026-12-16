@@ -68,3 +68,5 @@ node --test tests/colors.test.cjs
 With Playwright and Chromium available to Node, run `node tests/browser.cjs` for the optional offline browser check. Pass the path to a standalone HTML build as an argument to test that file instead. Set `HUE_BROWSER=chrome` to use an existing Chrome installation. The check imports an image with known colors, samples a pixel, exercises locks and reordering, reads all three PNG dimensions and the CSS file, checks five-color links and exported card pixels, and verifies the bilingual layouts and copy fallback.
 
 The code and all three original illustrations are included under the [MIT license](LICENSE).
+
+[Report a problem](https://github.com/technology1521/hueprint/issues/new) with a built-in sample. Include the steps, expected result and actual result. Keep personal photos private.
