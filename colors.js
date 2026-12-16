@@ -142,6 +142,23 @@
     })
     return ':root {\n' + declarations.join('\n') + '\n}\n'
   }
+  // A public link contains exactly five swatches. Never derive it from a
+  // local file path, a referring URL or other editor state.
+  const studio = 'https://technology1521.github.io/hueprint/'
+  function shareLink(colors) {
+    if (!Array.isArray(colors) || colors.length !== 5) throw new RangeError('Choose five colors')
+    const hexes = Array.from(colors, color => {
+      const value = typeof color === 'string' && normalize(color)
+      if (!value) throw new TypeError('Invalid color')
+      return value.slice(1)
+    })
+    return studio + '#' + hexes.join('-')
+  }
+  function readPalette(fragment) {
+    if (typeof fragment !== 'string' || fragment.length !== 35 ||
+        !/^#[a-f0-9]{6}(?:-[a-f0-9]{6}){4}$/i.test(fragment)) return null
+    return fragment.slice(1).toUpperCase().split('-').map(value => '#' + value)
+  }
   function placement(sourceW, sourceH, targetW, targetH, fit, centerX = .5, centerY = .5) {
     const scale = (fit === 'contain' ? Math.min : Math.max)(targetW / sourceW, targetH / sourceH)
     const width = sourceW * scale, height = sourceH * scale
@@ -149,5 +166,5 @@
     const y = (targetH - height) * (fit === 'contain' ? .5 : centerY)
     return { x, y, width, height }
   }
-  return { hex, rgb, normalize, luminance, contrast, ink, histogram, extract, css, placement }
+  return { hex, rgb, normalize, luminance, contrast, ink, histogram, extract, css, shareLink, readPalette, placement }
 })

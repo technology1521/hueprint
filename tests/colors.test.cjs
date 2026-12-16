@@ -83,3 +83,35 @@ test('poster hit testing ignores paper and respects crop offsets', () => {
   assert.deepEqual(HuePoster.hit(geometry, box.x + box.w / 2, box.y + box.h / 2), { x: .5, y: .5 })
   assert.deepEqual(HuePoster.hit(geometry, bar.x + bar.w / 4, bar.y + 3), { swatch: .25 })
 })
+
+test('share links contain exactly five ordered canonical colors, including repeated swatches', () => {
+  const input = ['#Fff', '#ff0', '#123456', 'abc', '#FFF']
+  const expected = 'https://technology1521.github.io/hueprint/#FFFFFF-FFFF00-123456-AABBCC-FFFFFF'
+  assert.equal(hues.shareLink(input), expected)
+  const parsed = hues.readPalette(new URL(expected.toLowerCase()).hash)
+  assert.deepEqual(parsed, ['#FFFFFF', '#FFFF00', '#123456', '#AABBCC', '#FFFFFF'])
+  assert.equal(hues.shareLink(parsed), expected)
+  assert.deepEqual(input, ['#Fff', '#ff0', '#123456', 'abc', '#FFF'])
+})
+
+test('mistyped links and extra data never yield a partial or substituted palette', () => {
+  const valid = '#010203-04abcd-dead00-010101-101010'
+  for (const value of [null, '', 0, valid.slice(1), valid + '\n', valid + '-ffffff', valid.slice(0, -7),
+    valid + '?caption=Title', valid + '#', valid.replace('abcd', 'abcd%'), valid.replace('00', 'xy'),
+    '#fff-fff-fff-fff-fff', 'https://example.org/' + valid]) {
+    assert.equal(hues.readPalette(value), null)
+  }
+  assert.throws(() => hues.shareLink(['000', 'fff', '222']), RangeError)
+  assert.throws(() => hues.shareLink([...inks, '#FFF']), RangeError)
+  assert.throws(() => hues.shareLink(['#fff', '#123', '#33ddcc', null, '#fee']), TypeError)
+  assert.throws(() => hues.shareLink(['#fff', '#123', '#33ddcc', '#fff?name=secret', '#fee']), TypeError)
+})
+
+test('vertical card hits select a swatch, and the paper never samples a photo', () => {
+  require('../poster.js')
+  const geometry = { bar: { x: 5, y: 10, w: 100, h: 200 }, image: null }
+  assert.deepEqual(HuePoster.hit(geometry, 90, 10), { swatch: 0 })
+  assert.deepEqual(HuePoster.hit(geometry, 90, 160), { swatch: .75 })
+  assert.equal(HuePoster.hit(geometry, 16, 210), null)
+  assert.equal(HuePoster.hit(geometry, 4, 160), null)
+})

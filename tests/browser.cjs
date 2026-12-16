@@ -21,12 +21,11 @@ async function check() {
     const click = selector => $(selector).click()
     const colors = () => $('.swatch').evaluateAll(list => list.map(el => el.title))
     const asset = process.argv[2] || resolve(__dirname, '../index.html')
-    await page.goto(pathToFileURL(resolve(asset)).href)
+    const localPage = pathToFileURL(resolve(asset)).href
+    await page.goto(localPage)
     assert.equal(new Set(await colors()).size, 5)
     async function download(trigger, suffix) {
-      const wait = page.waitForEvent('download')
-      await click(trigger)
-      const result = await wait
+      const [result] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), click(trigger)])
       assert.ok(result.suggestedFilename().endsWith(suffix))
       return readFile(await result.path())
     }
@@ -36,6 +35,7 @@ async function check() {
       assert.equal(file.readUInt32BE(16), width)
       assert.equal(file.readUInt32BE(20), height)
       assert.ok(file.length > 10000)
+      return file
     }
     await size(3000, 3660)
     await click('[data-scene=glacier]')
@@ -43,6 +43,8 @@ async function check() {
     await click('[data-format=story]')
     await click('#more')
     assert.equal((await colors()).length, 6)
+    assert.equal(await $('#share').isDisabled(), true)
+    assert.ok(await $('#five').isVisible())
     await $('#hex').fill('f35')
     await $('#hex').press('Enter')
     await click('#lock')
@@ -97,6 +99,27 @@ async function check() {
     assert.equal(await page.evaluate(() => window.lastText), '#CC8844')
     await click('#copyAll')
     assert.equal(await page.evaluate(() => window.lastText), (await colors()).join('\n'))
+    // The same local file creates a public palette link without exposing
+    // its own path or a photo's filename, title, caption or metadata.
+    const edited = await colors()
+    const base = 'https://technology1521.github.io/hueprint/'
+    const expected = base + '#' + edited.map(value => value.slice(1)).join('-')
+    assert.match(await $('#privacy').textContent(), /Anyone.*hex values.*photo.*filename.*pixels.*EXIF/)
+    await click('#share')
+    assert.equal(await page.evaluate(() => window.lastText), expected)
+    assert.equal(page.url(), localPage)
+    await click('#cardView')
+    assert.equal(await $('#fit').isHidden(), true)
+    assert.equal(await $('#title').inputValue(), 'Color study')
+    await $('#title').fill('Pattern library')
+    await click('#photoView')
+    assert.equal(await $('#title').inputValue(), '色卡 01')
+    assert.equal(await $('#subtitle').inputValue(), 'A test of color')
+    assert.equal(await $('#lock').getAttribute('aria-pressed'), 'true')
+    await click('#cardView')
+    assert.equal(await $('#title').inputValue(), 'Pattern library')
+    assert.deepEqual(await colors(), edited)
+    await click('#photoView')
     await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: undefined }) })
     await click('#copyAll')
     assert.equal(await $('#fallback').inputValue(), (await colors()).join('\n'))
@@ -116,8 +139,80 @@ async function check() {
         assert.ok(fits, lang + ' overflows at ' + width)
       }
     }
+    // Open a fresh copy of the offline editor with the exact shared
+    // fragment. A shared palette has no source image and no extraction.
+    await page.goto(localPage + new URL(expected).hash)
+    await page.reload()
+    assert.deepEqual(await colors(), edited)
+    assert.equal(await $('#cardView').getAttribute('aria-pressed'), 'true')
+    assert.ok(await $('#photoView').isDisabled())
+    assert.ok(await $('#mode').isHidden())
+    assert.ok(await $('#hex').isEditable())
+    const proof = await $('#poster').boundingBox()
+    await $('#poster').click({ position: { x: proof.width / 2, y: proof.height / 2 } })
+    assert.equal(await $('#hex').inputValue(), edited[2])
+    await $('#poster').press('ArrowDown')
+    assert.equal(await $('#hex').inputValue(), edited[3])
+    await $('.swatch').nth(3).press('ArrowUp')
+    assert.equal(await $('#hex').inputValue(), edited[2])
+    await $('#hex').fill('af2')
+    await $('#hex').press('Enter')
+    await click('#right')
+    const changed = await colors()
+    assert.equal(changed[3], '#AAFF22')
+    await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: undefined }) })
+    for (const [trigger, text] of [['#copyCss', hues.css(changed)], ['#share', hues.shareLink(changed)]]) {
+      await click(trigger)
+      assert.ok(await $('#manual').isVisible())
+      assert.equal(await $('#fallback').inputValue(), text)
+      assert.equal(await $('#fallback').evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd)), text)
+      await page.keyboard.press('Escape')
+    }
+    await $('#title').fill('周末色卡')
+    await click('#lang')
+    assert.equal(await $('#title').inputValue(), '周末色卡')
+    assert.match(await $('#privacy').textContent(), /五个 HEX 色值.*照片.*文件名.*像素.*EXIF/)
+    assert.equal((await download('#css', '.css')).toString(), hues.css(changed))
+    const card = await size(3000, 3660)
+    // Read flat areas of the exported PNG, independent of the proof canvas.
+    const pixels = await page.evaluate(async data => {
+      const img = new Image()
+      img.src = 'data:image/png;base64,' + data
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = 1
+      canvas.height = 5
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      for (let i = 0; i < 5; i++) {
+        ctx.drawImage(img, 1660, 800 + i * 548, 1, 1, 0, i, 1, 1)
+      }
+      return Array.from(ctx.getImageData(0, 0, 1, 5).data)
+    }, card.toString('base64'))
+    assert.deepEqual(pixels, changed.flatMap(color => [...hues.rgb(color), 255]))
+    await click('#reset')
+    assert.deepEqual(await colors(), edited)
+    for (const lang of ['zh-CN', 'en']) {
+      if (lang === 'en') await click('#lang')
+      for (const width of [320, 390, 852, 1440]) {
+        await page.setViewportSize({ width, height: 820 })
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        assert.ok(await $('#share').isEnabled())
+      }
+    }
+    const next = ['#000000', '#FFFFFF', '#112233', '#112233', '#FF4400']
+    await page.goto(localPage + new URL(hues.shareLink(next)).hash.toLowerCase())
+    await page.waitForFunction(() => document.querySelector('.swatch').title === '#000000')
+    assert.deepEqual(await colors(), next)
+    await page.goto(localPage + '#000000-abcxyz')
+    await $('#badLink').waitFor({ state: 'visible' })
+    assert.deepEqual(await colors(), next)
+    await click('#lock')
+    await click('[data-scene=glacier]')
+    assert.equal((await colors())[0], '#000000')
+    assert.equal(await $('#photoView').getAttribute('aria-pressed'), 'true')
+    assert.ok(await $('#mode').isVisible())
     assert.deepEqual(failures, [])
-    console.log('Offline import, picking, locks, three PNG sizes, CSS, copy fallback and bilingual layouts passed.')
+    console.log('PASS offline import, picks, locks, three photo sizes, five-color link, edited card pixels, CSS, keyboard, fallback and bilingual layouts.')
   } finally {
     await browser.close()
   }

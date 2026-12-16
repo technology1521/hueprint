@@ -10,6 +10,22 @@
     lang: ['中文', 'English'],
     load: ['Open photo', '打开照片'],
     save: ['Export PNG', '导出 PNG'],
+    photoView: ['Photo', '照片海报'],
+    cardView: ['Color card', '独立色卡'],
+    shareHeading: ['Share five colors', '分享五色'],
+    privacy: ['Anyone with the link can see the five hex values. It contains no photo, filename, image pixels or EXIF.', '拿到链接的人都能看到五个 HEX 色值。链接不含照片、文件名、原图像素或 EXIF。'],
+    share: ['Copy palette link', '复制色板链接'],
+    five: ['Choose exactly five colors to copy a link.', '将色块数量调至 5 个即可复制链接。'],
+    badLink: ['This link needs five valid hex colors. The linked palette could not be opened.', '链接需要五个有效的 HEX 色值，未能打开分享色板。'],
+    copiedLink: ['Five-color link copied', '已复制五色链接'],
+    copyCss: ['Copy CSS', '复制 CSS'],
+    copiedCss: ['CSS copied', '已复制 CSS'],
+    shared: ['Shared palette', '分享色板'],
+    cardCaption: ['Swatch collection', '色彩采集'],
+    cardHint: ['Choose a row or use the arrow keys', '点击一行或用方向键选色'],
+    cardCodes: ['Show values', '显示数值'],
+    restore: ['Restore colors', '恢复原色'],
+    sharedTip: ['Edit a swatch and copy a new link to share your version. Lock any colors you want to keep before opening a photo.', '编辑色块后重新复制链接，就能分享你的版本。打开照片前可锁定想保留的颜色。'],
     fit: ['Fit photo', '显示全图'],
     fill: ['Fill frame', '填满画框'],
     expand: ['Expand poster', '放大海报'],
@@ -84,7 +100,8 @@
     right: 'M9 6l6 6-6 6',
     light: 'M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
     dark: 'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11z',
-    code: 'M7 6l-5 6 5 6m10-12 5 6-5 6M14 3l-4 18'
+    code: 'M7 6l-5 6 5 6m10-12 5 6-5 6M14 3l-4 18',
+    link: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 1 0-7-7l-2 2m3 6a5 5 0 0 0-7 0l-3 3a5 5 0 1 0 7 7l2-2'
   }
   const ns = 'http://www.w3.org/2000/svg'
   function icon(name, root = document.createElement('i')) {
@@ -124,7 +141,17 @@
   const state = {
     title: '', subtitle: '', colors: [], locked: [], index: 0, count: 5,
     mode: 'balanced', codes: true, dark: false, type: 'print',
-    panX: .5, panY: .5, fit: 'cover', scene: 'coast'
+    panX: .5, panY: .5, fit: 'cover', scene: 'coast', card: false
+  }
+  let shared = null
+  const cardText = { title: null, subtitle: null }
+  const settings = () => state.card ? {
+    ...state, title: cardText.title ?? t('customTitle'), subtitle: cardText.subtitle ?? t('cardCaption')
+  } : state
+  function showFields() {
+    const { title, subtitle } = settings()
+    $('title').value = title
+    $('subtitle').value = subtitle
   }
   const poster = $('poster')
   const scratch = document.createElement('canvas')
@@ -134,11 +161,23 @@
   const locked = () => !!state.locked[state.index]
   const setText = (id, value) => { $(id).textContent = value }
   function preview() {
-    geometry = HuePoster.render(poster, source, state, state.type === 'story' ? 1080 : 1200)
+    geometry = HuePoster.render(poster, source, settings(), state.type === 'story' ? 1080 : 1200)
     const { width, height, image, box } = geometry
     setText('dimensions', width * 3 + ' × ' + height * 3 + ' px')
-    const crop = Math.abs(image.w - box.w) > 1 || Math.abs(image.h - box.h) > 1
+    const crop = image && (Math.abs(image.w - box.w) > 1 || Math.abs(image.h - box.h) > 1)
     $('panLabel').hidden = state.fit === 'contain' || !crop
+    $('fit').hidden = $('pick').hidden = state.card
+    $('cardHint').hidden = !state.card
+    $('photoView').disabled = !source
+    pressed($('photoView'), !state.card)
+    pressed($('cardView'), state.card)
+    poster.classList.toggle('card', state.card)
+    if (!state.card) tip(poster, 'picker')
+    setText('showCodes', t(state.card ? 'cardCodes' : 'codes'))
+    setText('designHeading', t(state.card ? 'cardView' : 'design'))
+    setText('resetText', t(shared ? 'restore' : 'reset'))
+    setText('tip', t(shared ? 'sharedTip' : 'tip'))
+    if (shared) setText('sourceName', t('shared'))
     $('fit').querySelector('span').textContent = t(state.fit === 'cover' ? 'fit' : 'fill')
     pressed($('fit'), state.fit === 'contain')
     pressed($('pick'), isPicking)
@@ -166,6 +205,10 @@
       swatch.setAttribute('aria-label', number.textContent + ' · ' + color + (state.locked[i] ? ' · ' + t('lockedSwatch') : ''))
       pressed(swatch, state.index === i)
     })
+    $('countControl').hidden = $('mode').hidden = !!shared
+    $('share').disabled = state.count !== 5
+    $('five').hidden = state.count === 5
+    $('share').setAttribute('aria-describedby', state.count === 5 ? 'privacy' : 'privacy five')
     setText('count', state.count)
     setText('rgb', 'RGB  ' + Hues.rgb(current()).join('  /  '))
     const isLocked = locked()
@@ -182,6 +225,7 @@
     $('left').disabled = state.index === 0
     $('right').disabled = state.index === state.count - 1
     setText('pickHint', t(isLocked ? 'locked' : 'hint', { n: state.index + 1 }))
+    if (state.card) describeCard()
     $('mode').value = state.mode
     if (isLocked) togglePicker(false)
   }
@@ -206,6 +250,56 @@
     pressed($('pick'), on)
     poster.classList.toggle('picking', on)
   }
+  function describeCard() {
+    const row = String(state.index + 1).padStart(2, '0') + ' · ' + current()
+    setText('cardHint', row + '   /   ' + t('cardHint'))
+    poster.setAttribute('aria-label', $('cardHint').textContent)
+    poster.title = t('cardHint')
+  }
+  function switchView(card) {
+    if (!card && !source) return
+    state.card = card
+    togglePicker(false)
+    $('sampleInfo').hidden = true
+    showFields()
+    if (card) describeCard()
+    preview()
+  }
+  $('photoView').onclick = () => switchView(false)
+  $('cardView').onclick = () => switchView(true)
+
+  function restoreColors() {
+    state.colors = shared.slice()
+    state.locked = shared.map(() => false)
+    state.index = 0
+    refresh()
+  }
+  function readLink() {
+    const colors = Hues.readPalette(location.hash)
+    $('badLink').hidden = true
+    if (!colors) {
+      if (!state.colors.length) sample('coast')
+      if (location.hash) {
+        $('badLink').hidden = false
+        notify('badLink')
+      }
+      return
+    }
+    request++
+    source = bins = null
+    shared = colors
+    Object.assign(state, {
+      scene: null, title: '', subtitle: '', count: shared.length,
+      card: true, type: 'print', codes: true, dark: false
+    })
+    $('codes').checked = true
+    $('sampleInfo').hidden = true
+    cardText.title = cardText.subtitle = null
+    togglePicker(false)
+    showFields()
+    restoreColors()
+  }
+
   function install(image, scene, filename) {
     const ratio = Math.min(1, 248 / Math.max(image.width, image.height))
     scratch.width = Math.max(1, Math.round(image.width * ratio))
@@ -215,6 +309,9 @@
     const result = Hues.histogram(pixels.getImageData(0, 0, scratch.width, scratch.height).data)
     if (!result.length) { notify('invisible'); return }
     bins = result
+    shared = null
+    state.card = false
+    $('badLink').hidden = true
     source = image
     state.scene = scene
     state.panX = state.panY = .5
@@ -289,7 +386,11 @@
   $('less').onclick = () => changeCount(-1)
   $('more').onclick = () => changeCount(1)
   $('mode').onchange = e => { state.mode = e.target.value; extract() }
-  $('reset').onclick = () => { state.locked.fill(false); extract() }
+  $('reset').onclick = () => {
+    if (shared) return restoreColors()
+    state.locked.fill(false)
+    extract()
+  }
   $('lock').onclick = () => { state.locked[state.index] = !locked(); drawPalette() }
   function move(delta) {
     const from = state.index, to = from + delta
@@ -350,14 +451,18 @@
   poster.onpointerleave = () => { $('sampleInfo').hidden = true }
   poster.onclick = e => {
     const pos = inspect(e)
-    if (!pos) return notify('invalidPixel')
+    if (!pos) return state.card ? undefined : notify('invalidPixel')
     if ('swatch' in pos) return select(Math.floor(pos.swatch * state.count))
     if (locked()) return notify('locked', { n: state.index + 1 })
     setColor(pos.color, true)
     notify('picked', { hex: pos.color })
   }
   for (const field of ['title', 'subtitle']) {
-    $(field).oninput = e => { state[field] = e.target.value; preview() }
+    $(field).oninput = e => {
+      const text = state.card ? cardText : state
+      text[field] = e.target.value
+      preview()
+    }
   }
   for (const el of all('[data-theme]')) el.onclick = () => { state.dark = el.dataset.theme === 'dark'; preview() }
   for (const el of all('[data-format]')) el.onclick = () => { state.type = el.dataset.format; preview() }
@@ -378,9 +483,11 @@
       if ($('proof').classList.contains('expanded')) expand()
       togglePicker(false)
     }
-    if (e.target === poster && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    const keyStep = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[e.key]
+    if (keyStep && (e.target === poster || e.target.classList.contains('swatch'))) {
       e.preventDefault()
-      select((state.index + (e.key === 'ArrowLeft' ? -1 : 1) + state.count) % state.count)
+      select((state.index + keyStep + state.count) % state.count)
+      if (e.target !== poster) $('swatches').children[state.index].focus()
     }
   }
 
@@ -394,14 +501,14 @@
     link.remove()
     setTimeout(() => URL.revokeObjectURL(url), 12000)
   }
-  const filename = () => state.title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 66) || 'Hueprint'
+  const filename = () => settings().title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 66) || 'Hueprint'
   $('save').onclick = async () => {
     $('save').disabled = true
     const name = filename()
     const output = document.createElement('canvas')
     try {
       const width = HuePoster.layout(state.type).width
-      HuePoster.render(output, source, state, width * 3)
+      HuePoster.render(output, source, settings(), width * 3)
       const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'))
       if (!blob) throw new Error('PNG')
       download(name + '.png', blob)
@@ -413,18 +520,21 @@
   }
   $('css').onclick = () => download(filename() + '.css',
     new Blob([Hues.css(state.colors)], { type: 'text/css;charset=utf-8' }))
-  async function copy(text, many = false) {
+  async function copy(text, message = 'copied') {
     try {
       await navigator.clipboard.writeText(text)
-      notify(many ? 'copiedAll' : 'copied', { hex: text })
+      notify(message, { hex: text })
     } catch {
       $('fallback').value = text
-      $('manual').showModal()
+      if (!$('manual').open) $('manual').showModal()
+      $('fallback').focus()
       $('fallback').select()
     }
   }
   $('copy').onclick = () => copy(current())
-  $('copyAll').onclick = () => copy(state.colors.join('\n'), true)
+  $('copyAll').onclick = () => copy(state.colors.join('\n'), 'copiedAll')
+  $('copyCss').onclick = () => copy(Hues.css(state.colors), 'copiedCss')
+  $('share').onclick = () => copy(Hues.shareLink(state.colors), 'copiedLink')
   $('done').onclick = () => $('manual').close()
 
   function translate() {
@@ -434,16 +544,20 @@
     for (const el of all('[data-tip]')) tip(el, el.dataset.tip)
     tip($('load'), 'load')
     tip($('save'), 'save')
-    if (source) refresh()
+    if (state.colors.length) {
+      showFields()
+      refresh()
+    }
   }
   $('lang').onclick = () => { language = 1 - language; translate() }
   for (const el of all('[data-icon]')) icon(el.dataset.icon, el)
   translate()
-  sample('coast')
+  readLink()
+  window.addEventListener('hashchange', readLink)
   for (const el of all('[data-scene]')) {
     const thumb = el.querySelector('canvas')
     const scene = el.dataset.scene
-    const art = scene === 'coast' ? source : HueArt(scene, .4)
+    const art = scene === 'coast' && source ? source : HueArt(scene, .4)
     thumb.getContext('2d').drawImage(art, 0, art.height / 9, art.width, art.height * 7 / 9, 0, 0, thumb.width, thumb.height)
     el.onclick = () => sample(scene)
   }

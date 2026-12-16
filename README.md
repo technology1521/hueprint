@@ -2,11 +2,25 @@
 
 **[Try Hueprint](https://technology1521.github.io/hueprint/)** · [Download the offline HTML](https://github.com/technology1521/hueprint/releases/latest/download/hueprint.html) · [简体中文](README.zh-CN.md) · [MIT](LICENSE)
 
-Turn a photo into a **color palette poster and a set of CSS variables**. Pick a rust red from a roof, lock it, and try another photo to find the greens and blues that go with it. Your photos stay in your browser.
+**Share an editable five-color palette without sending your photo.** Pick a rust red from a roof, lock it, and try another photo for the greens and blues. Send a palette link, print a color card or copy the CSS. Your photos stay in your browser.
 
 ![Hueprint with the original Citrus Coast illustration, a five-color poster and editable swatches](docs/studio.png)
 
+## Send a palette to a designer
+
+[Open this five-color palette](https://technology1521.github.io/hueprint/#182F29-396D63-C7DDB2-F5C66A-E7502B) to try it without a photo. Select a row to edit its hex value. You can also focus the card or a swatch and use the arrow keys to move between colors.
+
+1. With exactly five swatches, choose **Copy palette link**. Anyone with the link can see the five hex values in order. The link omits the photo, filename, image pixels, EXIF, titles and captions.
+2. Open the link to edit, reorder or **Restore colors**. **Copy CSS** puts the current variables on your clipboard. Copy a new link to share your changes. The original link keeps its original colors.
+3. Choose **Color card** to print the swatches with hex and RGB labels. Enter your own title and caption, choose a paper color and click **Export PNG**. You can also make a card directly from a 3–8 color photo palette.
+
+![A five-color card on light paper beside an edited version on dark paper with Chinese typography](docs/cards.png)
+
+The app builds links locally, even in the offline HTML. The link opens the public Hueprint page. To use a downloaded copy offline, append the part starting with `#` to the local page address and press Enter. Keep a copy of the link if you need those colors later.
+
 ## Make your first print
+
+[Watch a 12-second example](https://technology1521.github.io/notes/lock-a-color/) and keep a coastal orange next to the blues of a mountain lake.
 
 1. Open the editor and try one of the three original illustrations. You can also **open, drop or paste** a local image.
 2. Choose **3–8 colors** and try **Balanced**, **Vivid** or **Dominant**. Select a swatch, then click the image to sample a pixel and lock its color.
@@ -16,7 +30,7 @@ Turn a photo into a **color palette poster and a set of CSS variables**. Pick a 
 
 ![PNG examples exported from Hueprint showing the three original illustrations in print, square and story formats](docs/prints.png)
 
-| Poster | PNG dimensions |
+| Poster or color card | PNG dimensions |
 | --- | --- |
 | Print | 3000 × 3660 px |
 | Square | 3000 × 3000 px |
@@ -51,6 +65,6 @@ Run the core tests with Node.js 20 or newer.
 node --test tests/colors.test.cjs
 ```
 
-With Playwright and Chromium available to Node, run `node tests/browser.cjs` for the optional offline browser check. Pass the path to a standalone HTML build as an argument to test that file instead. Set `HUE_BROWSER=chrome` to use an existing Chrome installation. The check imports an image with known colors, samples a pixel, exercises locks and reordering, reads all three PNG dimensions and the CSS file, and verifies the bilingual layouts and copy fallback.
+With Playwright and Chromium available to Node, run `node tests/browser.cjs` for the optional offline browser check. Pass the path to a standalone HTML build as an argument to test that file instead. Set `HUE_BROWSER=chrome` to use an existing Chrome installation. The check imports an image with known colors, samples a pixel, exercises locks and reordering, reads all three PNG dimensions and the CSS file, checks five-color links and exported card pixels, and verifies the bilingual layouts and copy fallback.
 
 The code and all three original illustrations are included under the [MIT license](LICENSE).

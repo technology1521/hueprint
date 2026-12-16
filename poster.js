@@ -18,6 +18,26 @@ globalThis.HuePoster = (() => {
     const colors = { x: pad, y: height - tail + 29, w: box.w, h: tail - (type === 'square' ? 155 : 185) }
     return { width, height, pad, box, colors }
   }
+  // The card uses one full-width strip per color. It is drawn from swatches
+  // alone so a recipient can print it without opening the original image.
+  function drawCard(ctx, draw, bar, colors, codes) {
+    const step = bar.h / colors.length
+    const size = Math.min(65, step * .48)
+    colors.forEach((color, i) => {
+      const y = bar.y + i * step
+      const mid = y + step / 2
+      const text = Hues.ink(color)
+      ctx.fillStyle = color
+      ctx.fillRect(bar.x, y, bar.w, step + (i + 1 === colors.length ? 0 : 1))
+      draw(String(i + 1).padStart(2, '0'), bar.x + 32, mid + 9, 25, mono, text)
+      if (!codes) return
+      draw(color, bar.x + 114, mid + size * .33, size, mono, text, 'left', 'bold', -1.8)
+      const value = Hues.rgb(color).map(n => String(n).padStart(3, ' ')).join('  ')
+      const right = bar.x + bar.w - 34
+      draw('RGB', right, mid - 10, 19, mono, text, 'right', '', 2)
+      draw(value, right, mid + 26, 26, mono, text, 'right')
+    })
+  }
   function render(canvas, source, options, targetWidth) {
     const { colors, title, subtitle, type, dark, fit, panX, panY, codes } = options
     const { width, height, pad, box, colors: bar } = layout(type)
@@ -66,36 +86,44 @@ globalThis.HuePoster = (() => {
     }
     ctx.restore()
     draw(title || 'Untitled', pad - 4, baseline, story ? 91 : square ? 82 : 94, font, ink, 'left', '', -3.2, box.w - 125)
-    const image = Hues.placement(source.width, source.height, box.w, box.h, fit, panX, panY)
-    ctx.save()
-    ctx.beginPath()
-    ctx.rect(box.x, box.y, box.w, box.h)
-    ctx.clip()
-    ctx.imageSmoothingEnabled = true
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(source, box.x + image.x, box.y + image.y, image.width, image.height)
-    ctx.restore()
-    const chunk = bar.w / colors.length
-    for (let i = 0; i < colors.length; i++) {
-      const x = bar.x + chunk * i
-      ctx.fillStyle = colors[i]
-      ctx.fillRect(x, bar.y, chunk + (i + 1 === colors.length ? 0 : .6), bar.h)
-      if (codes) draw(colors[i], x + chunk / 2, bar.y + bar.h + 34, 21, mono, ink, 'center', '', .2, chunk - 8)
-    }
     const footer = height - (square ? 42 : 52)
     const lineY = footer - (square ? 28 : 41)
+    let image = null
+    if (options.card) {
+      bar.y = box.y
+      bar.h = lineY - bar.y - (square ? 23 : 32)
+      drawCard(ctx, draw, bar, colors, codes)
+    } else {
+      const fitBox = Hues.placement(source.width, source.height, box.w, box.h, fit, panX, panY)
+      image = { x: box.x + fitBox.x, y: box.y + fitBox.y, w: fitBox.width, h: fitBox.height }
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(box.x, box.y, box.w, box.h)
+      ctx.clip()
+      ctx.imageSmoothingEnabled = true
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(source, image.x, image.y, image.w, image.h)
+      ctx.restore()
+      const chunk = bar.w / colors.length
+      for (let i = 0; i < colors.length; i++) {
+        const x = bar.x + chunk * i
+        ctx.fillStyle = colors[i]
+        ctx.fillRect(x, bar.y, chunk + (i + 1 === colors.length ? 0 : .6), bar.h)
+        if (codes) draw(colors[i], x + chunk / 2, bar.y + bar.h + 34, 21, mono, ink, 'center', '', .2, chunk - 8)
+      }
+    }
     ctx.fillStyle = secondary
     ctx.fillRect(pad, lineY, box.w, 1.1)
     draw(subtitle, pad, footer + (square ? 4 : 9), story ? 23 : 24, sans, secondary, 'left', '', 1.1, box.w - 220)
     const count = String(colors.length).padStart(2, '0')
     draw(count + '   /   sRGB', r, footer + (square ? 3 : 8), 20, mono, secondary, 'right', '', 1)
-    return { width, height, image: { x: box.x + image.x, y: box.y + image.y, w: image.width, h: image.height }, box, bar }
+    return { width, height, image, box, bar }
   }
   function hit(geometry, x, y) {
     const { box, image, bar } = geometry
     const inside = r => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h
-    if (inside(bar)) return { swatch: (x - bar.x) / bar.w }
-    if (!inside(box) || !inside(image)) return null
+    if (inside(bar)) return { swatch: image ? (x - bar.x) / bar.w : (y - bar.y) / bar.h }
+    if (!image || !inside(box) || !inside(image)) return null
     return { x: (x - image.x) / image.w, y: (y - image.y) / image.h }
   }
   return { render, hit, layout }

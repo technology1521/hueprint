@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f4ed">
-  <meta name="description" content="Turn a photo into a print-ready color palette and CSS swatches. Pick, lock and export colors offline.">
+  <meta name="description" content="Share five colors as an editable palette. Make a color card or photo poster, pick swatches and copy CSS offline.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Hueprint — Photo palette studio</title>
   <link rel="icon" type="image/svg+xml" href="mark.svg">
@@ -29,6 +29,10 @@
   <main>
     <section id="proof">
       <div class="proof-tools">
+        <div class="formats" id="views">
+          <button id="photoView" data-label="photoView"></button>
+          <button id="cardView" data-label="cardView"></button>
+        </div>
         <span class="dimensions" id="dimensions"></span>
         <button id="fit" class="quiet"><i data-icon="fit"></i><span data-label="fit"></span></button>
         <button id="expand" class="quiet icon" data-tip="expand"><i data-icon="expand"></i></button>
@@ -38,6 +42,7 @@
         <div id="sampleInfo" hidden><span id="pixel"></span><b id="picked"></b></div>
       </div>
       <div class="under">
+        <span id="cardHint" role="status" hidden></span>
         <button id="pick" class="quiet"><i data-icon="dropper"></i><span id="pickHint"></span></button>
       </div>
       <div id="drop" hidden><i data-icon="photo"></i><span data-label="drop"></span></div>
@@ -58,7 +63,7 @@
       <section class="tools">
         <div class="title">
           <h2 data-label="palette"></h2>
-          <div class="count">
+          <div class="count" id="countControl">
             <button id="less" class="icon quiet" data-tip="less"><i data-icon="minus"></i></button>
             <b id="count"></b>
             <button id="more" class="icon quiet" data-tip="more"><i data-icon="plus"></i></button>
@@ -83,13 +88,25 @@
         </div>
         <div class="secondary">
           <span id="rgb"></span>
-          <button id="reset" class="quiet"><i data-icon="reset"></i><span data-label="reset"></span></button>
+          <button id="reset" class="quiet"><i data-icon="reset"></i><span id="resetText" data-label="reset"></span></button>
         </div>
       </section>
 
+      <section class="sharing" aria-labelledby="shareHeading">
+        <div class="title">
+          <h2 id="shareHeading" data-label="shareHeading"></h2>
+        </div>
+        <p id="badLink" data-label="badLink" role="alert" hidden></p>
+        <p id="privacy" data-label="privacy"></p>
+        <p id="five" data-label="five" hidden></p>
+        <div class="share-actions">
+          <button id="share" aria-describedby="privacy five"><i data-icon="link"></i><span data-label="share"></span></button>
+          <button id="copyCss"><i data-icon="code"></i><span data-label="copyCss"></span></button>
+        </div>
+      </section>
       <section class="design">
         <div class="title">
-          <h2 data-label="design"></h2>
+          <h2 data-label="design" id="designHeading"></h2>
           <div class="space"></div>
           <button data-theme="light" class="icon quiet" data-tip="light"><i data-icon="light"></i></button>
           <button data-theme="dark" class="icon quiet" data-tip="dark"><i data-icon="dark"></i></button>
@@ -104,7 +121,7 @@
             <button data-format="square">1:1</button>
             <button data-format="story">9:16</button>
           </div>
-          <label class="check"><input id="codes" type="checkbox" checked><span data-label="codes"></span></label>
+          <label class="check"><input id="codes" type="checkbox" checked><span id="showCodes" data-label="codes"></span></label>
         </div>
         <label id="panLabel" hidden><span data-label="pan"></span><input type="range" id="pan" min="0" max="100" value="50"></label>
       </section>
@@ -116,9 +133,9 @@
     </aside>
   </main>
   <div id="toast" role="status" hidden></div>
-  <dialog id="manual">
-    <p data-label="manual"></p>
-    <textarea id="fallback" readonly></textarea>
+  <dialog id="manual" aria-labelledby="copyGuide">
+    <p id="copyGuide" data-label="manual"></p>
+    <textarea id="fallback" aria-labelledby="copyGuide" readonly></textarea>
     <button class="primary" id="done" data-label="done"></button>
   </dialog>
 </body>
